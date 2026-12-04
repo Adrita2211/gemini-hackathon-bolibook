@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoliBook - Owner</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<header><h1>BoliBook &middot; Arhtiya</h1><span class="sp"></span><nav><a href="/">Munim</a><a href="/owner" class="on" aria-current="page">Owner</a><a href="/farmer">Farmer inbox</a></nav></header>
+<main>
+  <div class="col">
+    <div>
+      <div id="disputes"></div>
+      <h2 class="title">Approvals</h2>
+      <div id="list"><p class="empty">Nothing waiting.</p></div>
+    </div>
+    <section class="card">
+      <h2>Ask your books</h2>
+      <div class="line">
+        <input type="text" id="q" maxlength="500" placeholder="e.g. Which buyers are overdue more than 30 days?">
+        <button class="s" id="ask">Ask</button>
+      </div>
+      <button id="mic" class="mic">&#127908; Hold to ask</button>
+      <div id="vstat" style="font-size:13px;color:var(--muted);margin-top:4px"></div>
+      <div class="tr" id="vtr"></div>
+      <div id="ans" style="white-space:pre-wrap;margin-top:10px"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>Rules <span id="rver" class="badge"></span></h2>
+      <div id="rform"></div>
+      <div class="line" style="margin-top:10px"><button class="s" id="rsave">Save</button></div>
+      <div id="rmsg" style="font-size:14px;margin-top:8px"></div>
+    </section>
+    <section class="card">
+      <h2>Today</h2>
+      <div id="sum"></div>
+    </section>
+    <section class="card">
+      <h2>Overdue more than 30 days</h2>
+      <div id="od"></div>
+    </section>
+    <section class="card">
+      <h2>Sale slips</h2>
+      <div id="slips"></div>
+    </section>
+  </div>
+</main>
+<script>
+const inr=n=>"₹"+Math.round(n).toString().replace(/(\d)(?=(\d\d)+\d$)/g,"$1,");
+async function decide(id,d){await fetch(`/api/approvals/${id}/${d}`,{method:"POST"});load();}
+async function load(){
+  const [ap,sum,sl]=await Promise.all([fetch("/api/approvals").then(r=>r.json()),fetch("/api/summary").then(r=>r.json()),fetch("/api/slips").then(r=>r.json())]);
+  const list=document.getElementById("list");
+  list.innerHTML=ap.length?ap.map(a=>`
+   <div class="appr ${a.status!=="pending"?"done":""}">
+     <b style="color:var(--red)">${a.status==="pending"?"Approval needed":a.status.replace("_"," ")}</b>
+     <div class="row"><span>${a.buyer} &middot; Lot ${a.lot} (${a.crop})</span><b>${a.qty} qtl @ ${inr(a.rate)}</b></div>
+     <div class="row"><span>Sale</span><b>${inr(a.amount)}</b></div>
+     <div class="row"><span>Credit limit</span><b>${inr(a.limit)}</b></div>
+     <div class="row"><span>Outstanding</span><b>${inr(a.outstanding)}</b></div>
+     <div class="row"><span style="color:var(--red)">${a.reasons.join(" &middot; ")}</span></div>
+     ${a.status==="pending"?`<div class="btns">
+       <button class="b-ok" onclick="decide('${a.id}','approve')">Approve</button>
+       <button class="b-adv" onclick="decide('${a.id}','approve_advance')">Approve with 50% advance</button>
+       <button class="b-no" onclick="decide('${a.id}','reject')">Reject</button></div>`:""}
+   </div>`).join(""):'<p style="color:var(--muted)">Nothing waiting.</p>';
+  document.getElementById("sum").innerHTML=
+   `<div class="row"><span>Lots recorded</span><b>${sum.lots_today}</b></div>
+    <div class="row"><span>Sales</span><b>${inr(sum.sales_today)}</b></div>
+    <div class="row"><span>Commission</span><b>${inr(sum.commission_today)}</b></div>
+    <div class="row"><span>Pending approvals</span><b>${sum.pending_approvals}</b></div>`;
+  document.getElementById("od").innerHTML=sum.overdue_buyers.map(o=>`<div class="row"><span>${o.buyer} (${o.overdue_days} days)</span><b>${inr(o.overdue_amount)}</b></div>`).join("")+
+   `<div class="row"><span><b>Total</b></span><b>${inr(sum.overdue_total)}</b></div>`;
+  document.getElementById("slips").innerHTML=sl.length?sl.map(s=>`<div class="row"><span>${s.id} &middot; Lot ${s.lot} &middot; ${s.buyer}</span><b>${inr(s.gross)}</b></div>`).join(""):"<span style='color:var(--muted)'>No slips yet.</span>";
+}
+load();setInterval(load,1500);
+async function ask(){
+  const q=document.getElementById("q").value.trim(), a=document.getElementById("ans"), b=document.getElementById("ask");
+  if(!q||b.disabled)return;
+  b.disabled=true;a.textContent="Thinking\u2026 (the first question can take a minute)";
+  try{
+    const r=await fetch("/api/owner/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q})});
+    const d=await r.json();
+    a.textContent=r.ok?d.answer.replace(/\*\*/g,""):d.detail;   // textContent: never render the answer as HTML
+  }catch(e){a.textContent="Request failed: "+e.message;}
+  b.disabled=false;
+}
+document.getElementById("ask").onclick=ask;
+document.getElementById("q").addEventListener("keydown",e=>{if(e.key==="Enter")ask();});
+</script>
+<script src="/static/ask-voice.js"></script>
+<script src="/static/disputes.js"></script>
+<script src="/static/rules.js"></script></body></html>

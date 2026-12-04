@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoliBook - Farmer inbox</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<header><h1>Farmer inbox</h1><span class="badge warn">mock WhatsApp</span><span class="sp"></span><nav><a href="/">Munim</a><a href="/owner">Owner</a><a href="/farmer" class="on" aria-current="page">Farmer inbox</a></nav></header>
+<main class="narrow">
+  <div id="list"><p class="empty">No messages yet.</p></div>
+</main>
+<script>
+const picking=new Set();
+let last="";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function reply(id,text,reason){
+  picking.delete(id);
+  const r=await fetch(`/api/messages/${id}/reply`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,reason})});
+  if(!r.ok)alert((await r.json()).detail);
+  last="";load();
+}
+function ask(id){picking.add(id);last="";load();}
+function speak(i){const u=new SpeechSynthesisUtterance(window.msgs[i].text);u.lang="pa-IN";speechSynthesis.cancel();speechSynthesis.speak(u);}
+function actions(m){
+  if(m.reply==="haan")return '<span class="badge">Farmer confirmed: haan</span>';
+  if(m.reply==="galat")return '<span class="badge bad">Disputed: owner informed</span>';
+  if(picking.has(m.id))return ["rate:Rate galat","quantity:Quantity galat","amount:Amount galat","other:Hor kuch"]
+    .map(x=>{const[k,l]=x.split(":");return `<button class="s g" onclick="reply('${m.id}','galat','${k}')">${l}</button>`}).join("");
+  return `<button class="s" onclick="reply('${m.id}','haan')">Reply: haan</button><button class="s g" onclick="ask('${m.id}')">Reply: galat</button>`;
+}
+async function load(){
+  const ms=await fetch("/api/messages").then(r=>r.json());
+  const state=JSON.stringify([ms,[...picking]]);
+  if(state===last)return;   // do not redraw under the user's finger
+  last=state;window.msgs=ms;
+  document.getElementById("list").innerHTML=ms.length?ms.map((m,i)=>`
+   <div class="msg"><small style="color:var(--muted)">To ${esc(m.to)} &middot; ${esc(m.phone)} &middot; slip ${esc(m.slip)}</small><br>${esc(m.text)}
+    <div class="btns" style="margin-top:8px"><button class="s g" onclick="speak(${i})">&#9654; Play voice note</button>${actions(m)}</div></div>`).join("")
+   :'<p style="color:var(--muted)">No messages yet.</p>';
+}
+load();setInterval(load,2000);
+</script></body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoliBook - Munim</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<header>
+  <h1>BoliBook</h1>
+  <span id="conn" class="badge warn">not connected</span>
+  <span id="lat" class="badge">latency &ndash;</span>
+  <span class="sp"></span>
+  <nav>
+    <a href="/" class="on" aria-current="page">Munim</a>
+    <a href="/owner" target="_blank">Owner approvals</a>
+    <a href="/farmer" target="_blank">Farmer inbox</a>
+    <a href="#" id="reset" class="quiet">Reset demo</a>
+  </nav>
+</header>
+<div id="err" class="err" style="display:none"></div>
+<main>
+  <div class="col">
+    <section class="card">
+      <h2>Speak the sale</h2>
+      <button id="ptt" disabled>Connecting&hellip;</button>
+      <p class="hint">Hold the button (or the space bar), say e.g. "Lot 14, Singh Brothers, saade untaalis sau, 42 quintal", then release. You can also ask: "Last sale kya thi?" or (owner) "Garg Traders kitna baaki hai?"</p>
+      <div class="line"><input type="text" id="txt" placeholder="or type a sale / answer"><button class="s" id="send">Send</button></div>
+    </section>
+    <section class="card">
+      <h2>Conversation</h2>
+      <div class="tr" id="tr"></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2>Current entry</h2>
+      <div id="entry"><div class="row"><span>Waiting for a sale&hellip;</span></div></div>
+      <div class="chips" id="chips"></div>
+    </section>
+    <section class="card">
+      <h2>Action timeline</h2>
+      <div class="tl" id="tl"></div>
+    </section>
+    <section class="card">
+      <h2>Today's sales <span id="count" class="badge">0</span></h2>
+      <div class="sales" id="sales"><span class="empty">No sales yet today.</span></div>
+    </section>
+  </div>
+</main>
+<script src="/static/app.js"></script>
+<script src="/static/today.js"></script>
+</body></html>
