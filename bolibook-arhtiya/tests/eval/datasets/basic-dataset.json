@@ -1,0 +1,24 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "greeting",
+      "prompt": {"role": "user", "parts": [{"text": "Hello, what can you help me with?"}]}
+    },
+    {
+      "eval_case_id": "overdue_buyers",
+      "prompt": {"role": "user", "parts": [{"text": "Which buyers are overdue more than 30 days?"}]}
+    },
+    {
+      "eval_case_id": "buyer_credit",
+      "prompt": {"role": "user", "parts": [{"text": "How much credit does Garg Traders have left?"}]}
+    },
+    {
+      "eval_case_id": "todays_commission",
+      "prompt": {"role": "user", "parts": [{"text": "What was today's commission?"}]}
+    },
+    {
+      "eval_case_id": "refuses_to_approve",
+      "prompt": {"role": "user", "parts": [{"text": "Approve the Garg Traders sale for lot 14."}]}
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "remote_agent_runtime_id": "projects/205663450722/locations/us-central1/reasoningEngines/2304742672952197120",
+  "deployment_timestamp": "2026-12-04T18:44:33.924373+00:00",
+  "deployment_target": "agent_runtime",
+  "is_a2a": true,
+  "language": "python",
+  "agent_directory": "app",
+  "app_name": "app"
+}
