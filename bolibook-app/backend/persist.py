@@ -55,9 +55,6 @@ class FirestoreMirror:
         store.farmer_payable = {n: f.get("payable", 0) for n, f in data["farmers"].items()}
         store.slips = dict(sorted(data["slips"].items()))
         store.approvals = data["approvals"]
-        for a in store.approvals.values():
-            if a["status"] == "pending":   # whoever was waiting for it is gone
-                a["status"] = "expired"
         store.messages = [v for _, v in sorted(data["messages"].items())]
         store.disputes = dict(sorted(data["disputes"].items()))
         store._slip_seq = _next_after(store.slips)

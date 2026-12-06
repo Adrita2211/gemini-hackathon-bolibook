@@ -32,6 +32,8 @@ class Store:
                 print("Firestore save failed:", self.last_save_error)
 
     def reset(self):
+        for ev in getattr(self, "_events", {}).values():   # release voice sessions waiting for the owner
+            ev.set()
         self.lots = copy.deepcopy(seed.LOTS)
         self.buyers = copy.deepcopy(seed.BUYERS)
         self.farmers = copy.deepcopy(seed.FARMERS)
@@ -62,6 +64,11 @@ class Store:
 
     # ---- approvals ----
     def create_approval(self, data):
+        for old_id, old in self.approvals.items():
+            if old["lot"] == data.get("lot") and old["status"] == "pending":
+                old["status"] = "replaced"
+                if old_id in self._events:
+                    self._events[old_id].set()
         aid = self.next_approval_id()
         rec = {"id": aid, "status": "pending", "created": time.time(), **data}
         self.approvals[aid] = rec
@@ -89,7 +96,7 @@ class Store:
             await asyncio.wait_for(ev.wait(), timeout)
         except asyncio.TimeoutError:
             pass
-        return self.approvals[aid]
+        return self.approvals.get(aid, {"id": aid, "status": "cleared"})
 
     # ---- summary for the owner view ----
     def summary(self):

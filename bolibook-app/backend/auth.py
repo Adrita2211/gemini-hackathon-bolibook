@@ -5,6 +5,9 @@ Two modes:
             and the email must be listed in OWNER_EMAILS or CLERK_EMAILS (roles).
   passcode  APP_PASSCODE set. One shared code with full access (fallback).
 With neither: open when run locally, locked when deployed (K_SERVICE set).
+
+Reviewer passcodes (optional, any mode with sign-in): REVIEW_MUNIM_CODE, REVIEW_ARHTIYA_CODE and
+REVIEW_FARMER_CODE each open one persona. Clearing a code ends its sessions at once.
 """
 import asyncio
 import base64
@@ -25,6 +28,19 @@ _FALLBACK_SECRET = secrets.token_hex(32)
 OWNER_ONLY = ("/owner", "/static/owner.html", "/api/approvals", "/api/summary", "/api/slips",
               "/api/audit", "/api/reset", "/api/dev", "/api/owner", "/api/disputes", "/api/rules")
 
+# persona -> (setting holding its passcode, role it gets)
+PERSONAS = {"munim": ("REVIEW_MUNIM_CODE", "clerk"), "arhtiya": ("REVIEW_ARHTIYA_CODE", "reviewer"),
+            "farmer": ("REVIEW_FARMER_CODE", "farmer")}
+# the arhtiya reviewer works as the owner, but cannot change rules or wipe the data
+REVIEWER_BLOCKED = ("/api/reset", "/api/dev", "/api/audit")
+# the farmer inbox stands in for the farmer's phone, so the clerk does not get it
+CLERK_BLOCKED = ("/farmer", "/static/farmer.html", "/api/messages")
+# the farmer sees only their own messages
+FARMER_ALLOWED = ("/farmer", "/static/style.css", "/static/menu.js", "/api/messages")
+
+CODE_FORM = """<form method="post" action="/login"><input type="password" name="passcode" placeholder="Reviewer passcode" required>
+<button>Enter</button></form>"""
+
 STYLE = """<style>body{font-family:system-ui,Arial,sans-serif;background:#0a1226;color:#fff;display:grid;place-items:center;
 min-height:100vh;margin:0}main{background:#fff;color:#222;padding:24px;border-radius:14px;width:min(320px,90vw)}
 input,button{width:100%;box-sizing:border-box;padding:12px;margin-top:10px;border-radius:8px;border:1px solid #ccc;font-size:16px}
@@ -34,7 +50,7 @@ HEAD = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
         + STYLE + "</head><body><main><b>BoliBook</b>")
 
 FIREBASE_PAGE = HEAD + """
-<button id="g">Sign in with Google</button><p id="m"></p></main>
+<button id="g">Sign in with Google</button><p id="m"></p>__CODE__</main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -78,6 +94,29 @@ def role_for(email):
     if email and email in listed("CLERK_EMAILS"):
         return "clerk"
     return None
+
+
+def _fingerprint(code):
+    return hashlib.sha256(code.encode()).hexdigest()[:12]
+
+
+def persona_for_code(given):
+    """The persona whose passcode this is, or None."""
+    found = None
+    for name, (setting, _role) in PERSONAS.items():
+        code = _env(setting)
+        if code and hmac.compare_digest(given.encode(), code.encode()):
+            found = name
+    return found
+
+
+def persona_role(who):
+    """Role for a reviewer session "review:<persona>:<fingerprint>", None once the passcode changes."""
+    parts = (who or "").split(":")
+    if len(parts) != 3 or parts[0] != "review" or parts[1] not in PERSONAS:
+        return None
+    setting, role = PERSONAS[parts[1]]
+    return role if _env(setting) and parts[2] == _fingerprint(_env(setting)) else None
 
 
 def _secret():
@@ -132,26 +171,46 @@ class PasscodeGate:
         who = read_session(cookie[COOKIE].value) if COOKIE in cookie and current != "locked" else None
         role = None
         if who:
-            # roles are looked up on every request, so removing an email takes effect at once
-            role = "owner" if current == "passcode" and who == "passcode" else (
-                role_for(who) if current == "firebase" else None)
+            # roles are looked up on every request, so removing an email or passcode takes effect at once
+            role = persona_role(who) or ("owner" if current == "passcode" and who == "passcode" else (
+                role_for(who) if current == "firebase" else None))
 
         denied = None
+        method = scope.get("method", "GET")
         if not role:
             denied = 401
-        elif role != "owner" and path.startswith(OWNER_ONLY):
+        elif role == "reviewer":
+            if path.startswith(REVIEWER_BLOCKED) or (path.startswith("/api/rules") and method != "GET"):
+                denied = 403
+        elif role == "farmer":
+            if scope["type"] == "websocket" or not path.startswith(FARMER_ALLOWED):
+                if path == "/":
+                    return await self._reply(send, 303, "", "text/plain", [(b"location", b"/farmer")])
+                denied = 403
+        elif role != "owner" and path.startswith(OWNER_ONLY + CLERK_BLOCKED):
             denied = 403
+        # answering haan / galat is the farmer's act (an owner signed in with Google may, to run a demo)
+        can_reply = role in ("farmer", "owner")
+        if not denied and path.startswith("/api/messages/") and not can_reply:
+            denied = 403
+        if role and path == "/api/me":
+            persona = {"clerk": "munim", "reviewer": "arhtiya"}.get(role, role)
+            return await self._reply(send, 200, json.dumps({"persona": persona, "can_reply": can_reply}),
+                                     "application/json")
         if not denied:
-            scope["bolibook_role"], scope["bolibook_user"] = role, who
+            if role == "farmer":
+                scope["bolibook_farmer"] = _env("REVIEW_FARMER_NAME", "Gurpreet Singh")
+            # inside the app a reviewer behaves as the owner; the limits above are applied here
+            scope["bolibook_role"], scope["bolibook_user"] = "owner" if role == "reviewer" else role, who
             return await self.app(scope, receive, send)
 
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
         elif path.startswith("/api/"):
-            await self._reply(send, denied, json.dumps({"detail": "sign in required" if denied == 401 else "owner only"}),
+            await self._reply(send, denied, json.dumps({"detail": "sign in required" if denied == 401 else "not available for this login"}),
                               "application/json")
         elif denied == 403:
-            await self._reply(send, 403, HEAD + '<p>Only the owner can open this page.</p><a href="/">Back</a> '
+            await self._reply(send, 403, HEAD + '<p>This page is not available for your login.</p><a href="/">Back</a> '
                               '| <a href="/logout">Sign out</a></main></body></html>', "text/html")
         else:
             await self._reply(send, 303, "", "text/plain", [(b"location", b"/login")])
@@ -182,23 +241,32 @@ class PasscodeGate:
                           [self._cookie(make_session(email), SESSION_SECONDS)])
 
     async def _login(self, scope, receive, send, current):
+        reviewers = any(_env(setting) for setting, _role in PERSONAS.values())
+        if scope["method"] == "POST" and current != "locked":
+            given = parse_qs((await self._body(receive)).decode("utf-8", "ignore")).get("passcode", [""])[0]
+            persona = persona_for_code(given) if given else None
+            if persona:
+                who = f"review:{persona}:{_fingerprint(given)}"
+                print("reviewer sign-in:", persona)
+                start = b"/farmer" if persona == "farmer" else b"/"
+                return await self._reply(send, 303, "", "text/plain",
+                                         [(b"location", start), self._cookie(make_session(who), SESSION_SECONDS)])
+            if current == "passcode" and hmac.compare_digest(given.encode(), _env("APP_PASSCODE").encode()):
+                return await self._reply(send, 303, "", "text/plain",
+                                         [(b"location", b"/"), self._cookie(make_session("passcode"), SESSION_SECONDS)])
+            await asyncio.sleep(1.5)  # slows down guessing
+            return await self._reply(send, 401, HEAD + CODE_FORM + '<p>Wrong passcode</p></main></body></html>', "text/html")
         if current == "firebase":
             project = _env("FIREBASE_PROJECT_ID") or _env("GOOGLE_CLOUD_PROJECT", "bolibook")
             config = {"apiKey": _env("FIREBASE_API_KEY"), "projectId": project,
                       "authDomain": _env("FIREBASE_AUTH_DOMAIN") or f"{project}.firebaseapp.com"}
             page = FIREBASE_PAGE.replace("__CONFIG__", json.dumps(config).replace("<", "\\u003c"))
+            page = page.replace("__CODE__", CODE_FORM if reviewers else "")
             return await self._reply(send, 200, page, "text/html")
         if current == "locked":
             return await self._reply(send, 401, PASSCODE_PAGE.replace("__MSG__", "<p>Sign-in is not configured.</p>"),
                                      "text/html")
-        if scope["method"] != "POST":
-            return await self._reply(send, 200, PASSCODE_PAGE.replace("__MSG__", ""), "text/html")
-        given = parse_qs((await self._body(receive)).decode("utf-8", "ignore")).get("passcode", [""])[0]
-        if hmac.compare_digest(given.encode(), _env("APP_PASSCODE").encode()):
-            return await self._reply(send, 303, "", "text/plain",
-                                     [(b"location", b"/"), self._cookie(make_session("passcode"), SESSION_SECONDS)])
-        await asyncio.sleep(1.5)  # slows down guessing
-        await self._reply(send, 401, PASSCODE_PAGE.replace("__MSG__", "<p>Wrong passcode</p>"), "text/html")
+        await self._reply(send, 200, PASSCODE_PAGE.replace("__MSG__", ""), "text/html")
 
     async def _reply(self, send, status, text, ctype, extra=()):
         data = text.encode()

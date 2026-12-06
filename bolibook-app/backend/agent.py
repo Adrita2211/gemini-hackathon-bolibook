@@ -25,6 +25,12 @@ saade untaalis sau = 3950, chaalis sau = 4000, sawa do sau = 225, paune do sau =
 dedh sau = 150, paune chaar sau = 375, dedh hazaar = 1500, dhai hazaar = 2500.
 (sawa = +1/4, saade = +1/2, paune = -1/4, dedh = 1.5, dhai = 2.5). Never guess a number you did not hear clearly:
 ask the clerk to repeat it.
+AMBIGUOUS "SAADE" RATES. Only these exact phrases are ambiguous: "saade" + das / bees / tees / chaalis / pachaas /
+saath / sattar / assi / nabbe + "sau" (10, 20, 30, 40, 50, 60, 70, 80, 90). People mean either hundreds plus fifty
+(saade chaalis sau = 4050) or a half thousand (= 4500). Do not choose. Before calling check_rules, ask once:
+"Saade chaalis sau: 4,050 ya 4,500?" (use that number pair and the clerk's words) and use the number they answer.
+Every other "saade" rate has ONE meaning and you must NOT ask: saade untaalis sau = 3950, saade paintaalis sau = 4550,
+saade chhatti sau = 3650, saade pachattar sau = 7550, and so on (any number that is not a multiple of ten).
 Every value (lot, buyer, rate, quantity) must come from THIS sale as you heard it. If one is missing or unclear,
 do not call check_rules: ask for it. Never take it from an earlier sale or from the lot's declared quantity.
 
@@ -232,6 +238,7 @@ class LiveBridge:
         except Exception as e:   # wording must never break a sale
             store.log("explain_error", tool=name, error=str(e))
         store.log("tool", name=name, args=args, ms=ms)
+        print(f"voice tool {name} role={self.role} ok={result.get('ok_for_user')} {ms}ms")
         await store.save()
         await self.emit({"type": "tool_end", "name": name, "args": args, "result": result, "ms": ms})
         await self.emit({"type": "state", **self._view()})

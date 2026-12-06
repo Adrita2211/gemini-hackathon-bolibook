@@ -58,7 +58,8 @@ Built for **Build with Google Gemini**, Challenge 4 (Open Innovation).
 | | Owner | Clerk |
 |---|---|---|
 | Record sales by voice | Yes | Yes |
-| Today's sales list, farmer inbox | Yes | Yes |
+| Today's sales list | Yes | Yes |
+| Farmer inbox | Yes (Google sign-in can also reply) | No |
 | Ask about recent sales | Yes | Yes |
 | Ask about credit, overdue, totals | Yes | No |
 | Owner page: approvals, disputes, rules | Yes | No |

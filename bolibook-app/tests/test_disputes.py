@@ -70,7 +70,8 @@ def test_http_flow_and_clerk_cannot_settle(monkeypatch):
     monkeypatch.setenv("OWNER_EMAILS", "o@example.test")
     c = TestClient(app, follow_redirects=False)
     c.cookies.set(auth.COOKIE, auth.make_session("c@example.test"))
-    assert c.post(f"/api/messages/{msg['id']}/reply", json={"text": "galat", "reason": "rate"}).status_code == 200
+    assert c.post(f"/api/messages/{msg['id']}/reply", json={"text": "galat", "reason": "rate"}).status_code == 403
+    disputes.farmer_reply(msg["id"], "galat", "rate")   # the farmer's own reply
     assert c.get("/api/disputes").status_code == 403
     assert c.post("/api/disputes/D-001/reverse", json={}).status_code == 403
     o = TestClient(app, follow_redirects=False)

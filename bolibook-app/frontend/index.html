@@ -14,6 +14,7 @@
     <a href="/owner" target="_blank">Owner approvals</a>
     <a href="/farmer" target="_blank">Farmer inbox</a>
     <a href="#" id="reset" class="quiet">Reset demo</a>
+    <a href="/logout">Sign out</a>
   </nav>
 </header>
 <div id="err" class="err" style="display:none"></div>
@@ -31,6 +32,10 @@
     </section>
   </div>
   <div class="col">
+    <section class="card" id="waitcard" style="display:none">
+      <h2>Sales waiting for confirmation</h2>
+      <div id="waiting"></div>
+    </section>
     <section class="card">
       <h2>Current entry</h2>
       <div id="entry"><div class="row"><span>Waiting for a sale&hellip;</span></div></div>
@@ -48,4 +53,6 @@
 </main>
 <script src="/static/app.js"></script>
 <script src="/static/today.js"></script>
+<script src="/static/waiting.js"></script>
+<script src="/static/menu.js"></script>
 </body></html>

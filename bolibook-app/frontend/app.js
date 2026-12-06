@@ -132,8 +132,8 @@ $("send").onclick = sendText;
 $("txt").addEventListener("keydown", (e) => { if (e.key === "Enter") sendText(); });
 $("reset").onclick = async (e) => {
   e.preventDefault();
-  await fetch("/api/reset", { method: "POST" });
-  ws.send(JSON.stringify({ type: "reset" }));
-  $("tr").innerHTML = ""; $("tl").innerHTML = ""; lastWho = null;
+  const done = await fetch("/api/reset", { method: "POST" });
+  if (!done.ok) return showErr("Reset demo is not available for this login.");
+  location.reload();   // a fresh voice session, with no memory of the cleared sales
 };
 connect();

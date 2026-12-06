@@ -4,7 +4,7 @@
 <title>BoliBook - Farmer inbox</title>
 <link rel="stylesheet" href="/static/style.css">
 </head><body>
-<header><h1>Farmer inbox</h1><span class="badge warn">mock WhatsApp</span><span class="sp"></span><nav><a href="/">Munim</a><a href="/owner">Owner</a><a href="/farmer" class="on" aria-current="page">Farmer inbox</a></nav></header>
+<header><h1>Farmer inbox</h1><span class="badge warn">mock WhatsApp</span><span class="sp"></span><nav><a href="/">Munim</a><a href="/owner">Owner</a><a href="/farmer" class="on" aria-current="page">Farmer inbox</a><a href="/logout">Sign out</a></nav></header>
 <main class="narrow">
   <div id="list"><p class="empty">No messages yet.</p></div>
 </main>
@@ -23,13 +23,14 @@ function speak(i){const u=new SpeechSynthesisUtterance(window.msgs[i].text);u.la
 function actions(m){
   if(m.reply==="haan")return '<span class="badge">Farmer confirmed: haan</span>';
   if(m.reply==="galat")return '<span class="badge bad">Disputed: owner informed</span>';
+  if(window.canReply===false)return '<span class="badge warn">Awaiting the farmer\'s reply</span>';
   if(picking.has(m.id))return ["rate:Rate galat","quantity:Quantity galat","amount:Amount galat","other:Hor kuch"]
     .map(x=>{const[k,l]=x.split(":");return `<button class="s g" onclick="reply('${m.id}','galat','${k}')">${l}</button>`}).join("");
   return `<button class="s" onclick="reply('${m.id}','haan')">Reply: haan</button><button class="s g" onclick="ask('${m.id}')">Reply: galat</button>`;
 }
 async function load(){
   const ms=await fetch("/api/messages").then(r=>r.json());
-  const state=JSON.stringify([ms,[...picking]]);
+  const state=JSON.stringify([ms,[...picking],window.canReply]);
   if(state===last)return;   // do not redraw under the user's finger
   last=state;window.msgs=ms;
   document.getElementById("list").innerHTML=ms.length?ms.map((m,i)=>`
@@ -38,4 +39,5 @@ async function load(){
    :'<p style="color:var(--muted)">No messages yet.</p>';
 }
 load();setInterval(load,2000);
-</script></body></html>
+</script><script src="/static/menu.js"></script>
+</body></html>

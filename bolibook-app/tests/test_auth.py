@@ -49,14 +49,14 @@ def test_firebase_roles(monkeypatch):
     assert clerk.post("/session", json={"idToken": "clerk"}).status_code == 200
     assert stranger.post("/session", json={"idToken": "stranger"}).status_code == 403
     assert owner.get("/api/summary").status_code == 200
-    assert clerk.get("/").status_code == 200 and clerk.get("/api/messages").status_code == 200
+    assert clerk.get("/").status_code == 200 and clerk.get("/api/messages").status_code == 403
     for path in ("/owner", "/api/summary", "/api/approvals", "/static/owner.html"):
         assert clerk.get(path).status_code == 403, path
     assert clerk.post("/api/approvals/A-001/approve").status_code == 403
     assert stranger.get("/api/summary").status_code == 401
     # removing access takes effect on the next request
     monkeypatch.setenv("CLERK_EMAILS", "")
-    assert clerk.get("/api/messages").status_code == 401
+    assert clerk.get("/api/today").status_code == 401
 
 
 def test_forged_cookie_and_passcode_not_accepted_in_firebase_mode(monkeypatch):
@@ -66,5 +66,5 @@ def test_forged_cookie_and_passcode_not_accepted_in_firebase_mode(monkeypatch):
     c.cookies.set(auth.COOKIE, auth.make_session("owner@example.test")[:-2] + "00")
     assert c.get("/api/summary").status_code == 401
     monkeypatch.setenv("APP_PASSCODE", "test-pass-123")
-    assert c.post("/login", data={"passcode": "test-pass-123"}).status_code == 200  # just shows the Google page
+    assert c.post("/login", data={"passcode": "test-pass-123"}).status_code == 401  # APP_PASSCODE is not a Firebase login
     assert c.get("/api/summary").status_code == 401

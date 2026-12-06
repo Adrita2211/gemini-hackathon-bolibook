@@ -4,7 +4,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, WebSocket
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
@@ -64,12 +64,16 @@ async def decide(aid: str, decision: str):
 
 
 @app.get("/api/messages")
-def messages():
-    return list(reversed(store.messages))
+def messages(request: Request):
+    farmer = request.scope.get("bolibook_farmer")   # set for the farmer login: own messages only
+    return [m for m in reversed(store.messages) if not farmer or m["to"] == farmer]
 
 
 @app.post("/api/messages/{mid}/reply")
-async def reply(mid: str, body: dict):
+async def reply(mid: str, body: dict, request: Request):
+    farmer = request.scope.get("bolibook_farmer")
+    if farmer and not any(x["id"] == mid and x["to"] == farmer for x in store.messages):
+        raise HTTPException(404, "unknown message")
     try:
         msg = disputes.farmer_reply(mid, str(body.get("text", "")), str(body.get("reason", "other")))
     except KeyError:
@@ -147,6 +151,26 @@ async def set_rules(body: dict, request: Request):
     return result
 
 
+@app.get("/api/waiting")
+def waiting_sales():
+    from . import waiting
+    return waiting.listing()
+
+
+@app.post("/api/waiting/{approval_id}/{action}")
+async def settle_waiting(approval_id: str, action: str):
+    from . import settings_source, waiting
+    if action not in ("confirm", "cancel"):
+        raise HTTPException(400, "action must be confirm or cancel")
+    await settings_source.refresh()
+    try:
+        result = getattr(waiting, action)(approval_id)
+    except waiting.WaitingError as e:
+        raise HTTPException(409, str(e))
+    await store.save()
+    return result
+
+
 @app.get("/api/today")
 def today_sales():
     """Today's bookings (India time), newest first."""
@@ -220,6 +244,11 @@ def index():
 @app.get("/owner")
 def owner():
     return FileResponse(FRONTEND / "owner.html")
+
+
+@app.get("/logout")
+def logout_without_sign_in():
+    return RedirectResponse("/")
 
 
 @app.get("/farmer")

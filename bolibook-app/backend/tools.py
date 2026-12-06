@@ -227,6 +227,9 @@ def book_sale(state, lot_number=None, confirmed_by_clerk=False, **_):
             "farmer_status": "awaiting", "created": time.time()}
     store.slips[sid] = slip
     lot["status"] = "sold"
+    for a in store.approvals.values():     # these requests are now spent
+        if a["lot"] == d["lot"]:
+            a["used"] = True
     state["slip"] = sid
     store.log("book_sale", slip=sid, lot=d["lot"])
     return {"booked": True, "slip": slip}
