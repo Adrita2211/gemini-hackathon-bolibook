@@ -29,9 +29,6 @@ Both use the same **Firestore** ledger and take rule numbers from a **Gemini Ent
 |---|---|---|
 | [bolibook-app](bolibook-app) | Voice app: server, web pages, tests | [README](bolibook-app/README.md) |
 | [bolibook-arhtiya](bolibook-arhtiya) | Owner agent registered in Gemini Enterprise | [README](bolibook-arhtiya/README.md) |
-| [bolibook-docs](bolibook-docs) | Rule settings and written rules for the data stores | `build_rules.py` |
-
-Keep the three folders side by side: the app's tests read from `bolibook-docs`.
 
 ## Start here
 - **See it:** [demo script](bolibook-app/DEMO_SCRIPT.md)
@@ -50,6 +47,8 @@ The owner agent's tests are run with `pytest tests/unit` inside `bolibook-arhtiy
 ## Main limitations
 Number accuracy in noisy conditions has not been measured; responses took about 2 to 3 seconds in tests; the
 farmer messages are a mock inbox; one commission firm only.
+
+See [Path to production](bolibook-app/README.md#path-to-production) for what is needed before real use.
 
 ## Secrets
 Settings live in `.env` files, which must never be committed. Use `.env.example` as the template.

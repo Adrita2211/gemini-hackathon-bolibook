@@ -1,14 +1,17 @@
 import asyncio
 import copy
-import json
-from pathlib import Path
 
 import pytest
 
 from backend import disputes, seed, settings_source, tools
 from backend.store import store
 
-RECORD = json.loads((Path(__file__).resolve().parents[2] / "bolibook-docs" / "rules-settings.json").read_text())
+# The rule values the deployed data store starts with
+RECORD = {
+    "version": 1, "commission_pct": 2.5, "market_fee_pct": 1.0, "labour_per_quintal": 2.0, "advance_pct": 50,
+    "qty_tolerance_pct": 5, "qty_short_pct": 10, "overdue_days_limit": 30, "rate_band_low": 0.6,
+    "rate_band_high": 1.6, "msp_wheat": 2425, "msp_paddy_common": 2369, "msp_maize": 2400,
+}
 
 
 @pytest.fixture(autouse=True)

@@ -69,7 +69,7 @@ Gemini Live API and Gemini (Vertex AI), Agent Development Kit, Agent Runtime, Ge
 stores), Cloud Run, Firestore, Firebase Authentication, Cloud Storage, Cloud Build.
 
 ## Repository layout
-The three folders sit side by side.
+The two folders sit side by side.
 
 ```
 bolibook-app/            voice app (this folder)
@@ -91,7 +91,6 @@ bolibook-app/            voice app (this folder)
 bolibook-arhtiya/        owner agent (created with agents-cli)
   app/agent.py           agent definition
   app/mandi_tools.py     its read-only tools
-bolibook-docs/           rules: settings file, generated documents, build_rules.py
 ```
 
 ## Run locally (Windows)
@@ -170,9 +169,9 @@ Engine Viewer.
 
 ## Changing rules
 - **Normal way:** owner page > Rules > Save. The apps use the new values within seconds.
-- `bolibook-docs/build_rules.py` creates the first record and the written documents. **Do not re-import
-  `rules.jsonl` afterwards:** it would overwrite values saved by the owner.
-- The written documents in `bolibook-rules` do not change on Save; they need regenerating and re-importing.
+- The first rules record is created once in the Gemini Enterprise data store. **Do not re-import it afterwards:**
+  it would overwrite values saved by the owner.
+- The written documents in the `bolibook-rules` store do not change on Save; they need regenerating and re-importing.
 
 ## Known limitations
 - **Number accuracy is not measured yet.** With computer-generated speech, a quantity was once missed and the
@@ -184,6 +183,24 @@ Engine Viewer.
 - Buyer-name matching reads English letters; the agents are instructed to pass names that way.
 - On-screen rule sentences are in English; the voice reply follows the user's language.
 - Settings, including the session secret, are Cloud Run environment variables.
+
+## Path to production
+This is a working prototype, not a production system. What stands between it and a live mandi, in order:
+1. **Firestore as the single source of truth.** Today one Cloud Run instance holds the working copy in memory
+   and mirrors it to Firestore. Move every read and write to Firestore transactions so the app can run on
+   several instances and survive a restart in the middle of a sale.
+2. **Secret Manager.** The session secret, reviewer passcodes and keys are Cloud Run environment variables.
+   Mount them from Secret Manager and rotate them.
+3. **Monitoring and alerts.** Add structured logs, error reporting, uptime checks, alerts on failed saves and
+   voice-session errors, and a billing budget alert.
+4. **Confirm on screen.** A spoken "yes" is reported by the model. For real money, booking should also need a
+   tap on the clerk's screen, and the read-back should be checked against the entry, not only spoken.
+5. **Measured number accuracy.** Record real yard audio, replay it, and report how often rate and quantity
+   are heard correctly. Set an accuracy bar before any rollout.
+6. **Real farmer messages.** Replace the mock inbox with WhatsApp or SMS delivery and delivery status.
+7. **Limits and privacy.** Rate limits and session caps (to bound cost), a data-retention and consent policy for
+   voice and ledgers, and separate data per commission firm.
+8. **Automated releases.** Deploy from CI with a staged rollout and a tested rollback.
 
 ## Next steps
 Measured accuracy in noisy yards, phone-OTP sign-in, real WhatsApp messages, separate data per firm,
