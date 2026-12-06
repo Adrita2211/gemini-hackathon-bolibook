@@ -120,7 +120,7 @@ async def save(changes):
         try:
             new = validate({**record, **changes, "version": int(record.get("version") or 0) + 1})
         except (TypeError, ValueError) as e:
-            raise ValueError(str(e))
+            raise ValueError(str(e)) from None
         await asyncio.to_thread(write, data_store, new)
         apply(new)
         STATUS.update(source="data store", version=new["version"], error=None, checked=time.time())

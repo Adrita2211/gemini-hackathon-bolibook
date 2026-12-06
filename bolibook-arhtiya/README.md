@@ -106,3 +106,6 @@ therefore read Firestore over its REST API with the certificate-aware session, w
 - Written rule documents are searched by the Gemini Enterprise general chat, not by this agent. This agent
   reads the rule **values**.
 - It does not list farmer disputes.
+
+## Scaffold files not used
+`deployment/terraform`, `Dockerfile`, `GEMINI.md` and the integration tests come from the `agents-cli` scaffold. This project is deployed with `agents-cli deploy` (see above), not with Terraform.

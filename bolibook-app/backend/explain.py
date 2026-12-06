@@ -51,8 +51,9 @@ def explain(name, args, result, state):
         return True, f"{r['buyer']} is within the credit limit ({r['utilisation_pct']}% used after this sale)."
 
     if name == "request_approval":
+        advance = f"The owner approved this sale with {r.get('advance_pct')}% paid in advance."
         return {"approved": (True, "The owner approved this sale."),
-                "approved_advance": (True, f"The owner approved this sale with {r.get('advance_pct')}% paid in advance."),
+                "approved_advance": (True, advance),
                 "rejected": (False, "The owner rejected this sale, so it will not be booked."),
                 }.get(r.get("decision"), (False, "The owner has not answered yet, so the sale is on hold."))
 
@@ -74,7 +75,8 @@ def explain(name, args, result, state):
     if name == "notify_farmer":
         return True, "The farmer has been sent the price, quantity and amount."
     if name == "undo_entry":
-        return True, f"The entry for lot {r.get('lot')} has been undone." if r.get("lot") else "The entry has been undone."
+        done = f"The entry for lot {r.get('lot')} has been undone." if r.get("lot") else "The entry has been undone."
+        return True, done
 
     if name == "get_overdue_buyers":
         return True, f"{r['count']} buyers owe {r['total_text']} that is more than {r['min_days']} days overdue."

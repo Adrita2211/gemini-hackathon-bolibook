@@ -28,7 +28,7 @@ Both use the same **Firestore** ledger and take rule numbers from a **Gemini Ent
 | Folder | Contents | Details |
 |---|---|---|
 | [bolibook-app](bolibook-app) | Voice app: server, web pages, tests | [README](bolibook-app/README.md) |
-| [bolibook-arhtiya](bolibook-arhtiya) | Owner agent registered in Gemini Enterprise | [README](bolibook-arhtiya/README.md), [deploy notes](bolibook-arhtiya/DEPLOY_BOLIBOOK.md) |
+| [bolibook-arhtiya](bolibook-arhtiya) | Owner agent registered in Gemini Enterprise | [README](bolibook-arhtiya/README.md) |
 | [bolibook-docs](bolibook-docs) | Rule settings and written rules for the data stores | `build_rules.py` |
 
 Keep the three folders side by side: the app's tests read from `bolibook-docs`.

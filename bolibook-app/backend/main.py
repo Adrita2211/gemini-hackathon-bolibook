@@ -1,3 +1,5 @@
+import contextlib
+import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,8 +11,8 @@ from fastapi.staticfiles import StaticFiles
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-from .auth import PasscodeGate  # noqa: E402
 from . import disputes  # noqa: E402
+from .auth import PasscodeGate  # noqa: E402
 from .store import store  # noqa: E402
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
@@ -31,6 +33,7 @@ async def lifespan(_app):
     yield
 
 
+_background = set()
 app = FastAPI(title="BoliBook", lifespan=lifespan)
 app.add_middleware(PasscodeGate)
 
@@ -42,7 +45,8 @@ async def health():
     mode = "api-key" if os.getenv("GEMINI_API_KEY", "").strip() else "vertex"
     return {"ok": True, "auth": mode, "model": os.getenv("LIVE_MODEL", "gemini-3.8-live"),
             "project": os.getenv("GOOGLE_CLOUD_PROJECT", "bolibook"),
-            "engine": os.getenv("VOICE_ENGINE", "direct"), "data": "firestore" if store.mirror else "memory", "save_error": store.last_save_error,
+            "engine": os.getenv("VOICE_ENGINE", "direct"), "data": "firestore" if store.mirror else "memory",
+            "save_error": store.last_save_error,
             "rules": {k: v for k, v in settings_source.STATUS.items() if k != "checked"}}
 
 
@@ -58,7 +62,7 @@ async def decide(aid: str, decision: str):
     try:
         rec = store.decide_approval(aid, decision)
     except KeyError:
-        raise HTTPException(404, "unknown approval")
+        raise HTTPException(404, "unknown approval") from None
     await store.save()
     return rec
 
@@ -77,9 +81,9 @@ async def reply(mid: str, body: dict, request: Request):
     try:
         msg = disputes.farmer_reply(mid, str(body.get("text", "")), str(body.get("reason", "other")))
     except KeyError:
-        raise HTTPException(404, "unknown message")
+        raise HTTPException(404, "unknown message") from None
     except disputes.DisputeError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     await store.save()
     return msg
 
@@ -95,11 +99,11 @@ async def settle_dispute(did: str, action: str, body: dict):
     try:
         rec = disputes.resolve(did, action, body.get("rate"), body.get("qty"))
     except KeyError:
-        raise HTTPException(404, "unknown dispute")
+        raise HTTPException(404, "unknown dispute") from None
     except disputes.DisputeError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     except ValueError:
-        raise HTTPException(409, "rate and quantity must be numbers")
+        raise HTTPException(409, "rate and quantity must be numbers") from None
     await store.save()
     return rec
 
@@ -117,13 +121,14 @@ async def owner_ask(body: dict, request: Request):
         raise HTTPException(400, "question is empty")
     import asyncio
     import hashlib
+
     from . import owner_agent
     user = "owner-" + hashlib.sha256(str(request.scope.get("bolibook_user", "local")).encode()).hexdigest()[:12]
     try:
         answer = await asyncio.to_thread(owner_agent.ask, question, user)
     except Exception as e:
         print("ask failed:", type(e).__name__, str(e)[:300])
-        raise HTTPException(502, "The owner agent could not be reached. Try again in a moment.")
+        raise HTTPException(502, "The owner agent could not be reached. Try again in a moment.") from None
     return {"answer": answer or "The agent returned no answer."}
 
 
@@ -141,10 +146,10 @@ async def set_rules(body: dict, request: Request):
     try:
         result = await settings_source.save(body)
     except ValueError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     except Exception as e:
         print("rules save failed:", type(e).__name__, str(e)[:300])
-        raise HTTPException(502, "The rules could not be saved. The old values are still in force.")
+        raise HTTPException(502, "The rules could not be saved. The old values are still in force.") from None
     store.log("rules_changed", by=request.scope.get("bolibook_user", "local"), changes=body,
               version=result["version"])
     print("Rules changed:", body, "-> version", result["version"], "by", request.scope.get("bolibook_user", "local"))
@@ -166,7 +171,7 @@ async def settle_waiting(approval_id: str, action: str):
     try:
         result = getattr(waiting, action)(approval_id)
     except waiting.WaitingError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     await store.save()
     return result
 
@@ -203,11 +208,14 @@ async def simulate_approval():
     if os.getenv("K_SERVICE"):
         raise HTTPException(404, "not available when deployed")
     import asyncio
+
     from . import tools
     st = tools.new_state()
     tools.check_rules(st, 14, "Garg Traders", 4000, 42)
     tools.check_buyer_credit(st)
-    asyncio.create_task(tools.request_approval(st, 14))
+    task = asyncio.create_task(tools.request_approval(st, 14))
+    _background.add(task)               # keep a reference so the task is not collected early
+    task.add_done_callback(_background.discard)
     await asyncio.sleep(0.05)
     return {"ok": True}
 
@@ -230,10 +238,8 @@ async def ws_endpoint(ws: WebSocket):
     try:
         await LiveBridge(ws).run()
     except Exception as e:  # surface connection/model errors to the page
-        try:
-            await ws.send_text('{"type":"error","message":%s}' % __import__("json").dumps(f"{type(e).__name__}: {e}"))
-        except Exception:
-            pass
+        with contextlib.suppress(Exception):
+            await ws.send_text(json.dumps({"type": "error", "message": f"{type(e).__name__}: {e}"}))
 
 
 @app.get("/")

@@ -69,9 +69,8 @@ def test_farmer_sees_and_answers_only_own_messages():
     assert c.post(f"/api/messages/{mine[0]['id']}/reply", json={"text": "haan"}).status_code == 200
     for path in ("/owner", "/api/today", "/api/summary", "/api/slips", "/api/disputes", "/api/rules", "/static/app.js"):
         assert c.get(path).status_code == 403, path
-    with pytest.raises(WebSocketDisconnect):
-        with c.websocket_connect("/ws") as ws:
-            ws.receive_text()
+    with pytest.raises(WebSocketDisconnect), c.websocket_connect("/ws") as ws:
+        ws.receive_text()
 
 
 def test_changing_or_clearing_a_code_ends_the_session(monkeypatch):

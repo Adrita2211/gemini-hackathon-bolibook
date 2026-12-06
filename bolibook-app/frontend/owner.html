@@ -47,31 +47,32 @@
 </main>
 <script>
 const inr=n=>"₹"+Math.round(n).toString().replace(/(\d)(?=(\d\d)+\d$)/g,"$1,");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function decide(id,d){await fetch(`/api/approvals/${id}/${d}`,{method:"POST"});load();}
 async function load(){
   const [ap,sum,sl]=await Promise.all([fetch("/api/approvals").then(r=>r.json()),fetch("/api/summary").then(r=>r.json()),fetch("/api/slips").then(r=>r.json())]);
   const list=document.getElementById("list");
   list.innerHTML=ap.length?ap.map(a=>`
    <div class="appr ${a.status!=="pending"?"done":""}">
-     <b style="color:var(--red)">${a.status==="pending"?"Approval needed":a.status.replace("_"," ")}</b>
-     <div class="row"><span>${a.buyer} &middot; Lot ${a.lot} (${a.crop})</span><b>${a.qty} qtl @ ${inr(a.rate)}</b></div>
+     <b style="color:var(--red)">${a.status==="pending"?"Approval needed":esc(a.status.replace("_"," "))}</b>
+     <div class="row"><span>${esc(a.buyer)} &middot; Lot ${esc(a.lot)} (${esc(a.crop)})</span><b>${a.qty} qtl @ ${inr(a.rate)}</b></div>
      <div class="row"><span>Sale</span><b>${inr(a.amount)}</b></div>
      <div class="row"><span>Credit limit</span><b>${inr(a.limit)}</b></div>
      <div class="row"><span>Outstanding</span><b>${inr(a.outstanding)}</b></div>
-     <div class="row"><span style="color:var(--red)">${a.reasons.join(" &middot; ")}</span></div>
+     <div class="row"><span style="color:var(--red)">${a.reasons.map(esc).join(" &middot; ")}</span></div>
      ${a.status==="pending"?`<div class="btns">
-       <button class="b-ok" onclick="decide('${a.id}','approve')">Approve</button>
-       <button class="b-adv" onclick="decide('${a.id}','approve_advance')">Approve with 50% advance</button>
-       <button class="b-no" onclick="decide('${a.id}','reject')">Reject</button></div>`:""}
+       <button class="b-ok" onclick="decide('${esc(a.id)}','approve')">Approve</button>
+       <button class="b-adv" onclick="decide('${esc(a.id)}','approve_advance')">Approve with 50% advance</button>
+       <button class="b-no" onclick="decide('${esc(a.id)}','reject')">Reject</button></div>`:""}
    </div>`).join(""):'<p style="color:var(--muted)">Nothing waiting.</p>';
   document.getElementById("sum").innerHTML=
    `<div class="row"><span>Lots recorded</span><b>${sum.lots_today}</b></div>
     <div class="row"><span>Sales</span><b>${inr(sum.sales_today)}</b></div>
     <div class="row"><span>Commission</span><b>${inr(sum.commission_today)}</b></div>
     <div class="row"><span>Pending approvals</span><b>${sum.pending_approvals}</b></div>`;
-  document.getElementById("od").innerHTML=sum.overdue_buyers.map(o=>`<div class="row"><span>${o.buyer} (${o.overdue_days} days)</span><b>${inr(o.overdue_amount)}</b></div>`).join("")+
+  document.getElementById("od").innerHTML=sum.overdue_buyers.map(o=>`<div class="row"><span>${esc(o.buyer)} (${esc(o.overdue_days)} days)</span><b>${inr(o.overdue_amount)}</b></div>`).join("")+
    `<div class="row"><span><b>Total</b></span><b>${inr(sum.overdue_total)}</b></div>`;
-  document.getElementById("slips").innerHTML=sl.length?sl.map(s=>`<div class="row"><span>${s.id} &middot; Lot ${s.lot} &middot; ${s.buyer}</span><b>${inr(s.gross)}</b></div>`).join(""):"<span style='color:var(--muted)'>No slips yet.</span>";
+  document.getElementById("slips").innerHTML=sl.length?sl.map(s=>`<div class="row"><span>${esc(s.id)} &middot; Lot ${esc(s.lot)} &middot; ${esc(s.buyer)}</span><b>${inr(s.gross)}</b></div>`).join(""):"<span style='color:var(--muted)'>No slips yet.</span>";
 }
 load();setInterval(load,1500);
 async function ask(){

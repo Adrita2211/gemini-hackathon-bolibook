@@ -44,7 +44,7 @@ def test_shipped_record_matches_the_built_in_rules():
     values = settings_source.validate(RECORD)
     before = copy.deepcopy(seed.RULES)
     settings_source.apply(values)
-    assert seed.RULES == before
+    assert before == seed.RULES
 
 
 def test_changed_commission_applies_to_the_next_sale_only(monkeypatch):

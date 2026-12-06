@@ -20,8 +20,10 @@ def test_questions_read_the_ledger_and_respect_roles():
 
 
 def test_clerk_session_is_not_even_offered_owner_tools():
-    names = lambda role: {d.name for d in make_config(role).tools[0].function_declarations}
-    assert queries.OWNER_ONLY <= names("owner")
+    def names(role):
+        return {d.name for d in make_config(role).tools[0].function_declarations}
+
+    assert names("owner") >= queries.OWNER_ONLY
     assert not (queries.OWNER_ONLY & names("clerk")) and "get_recent_sales" in names("clerk")
 
 

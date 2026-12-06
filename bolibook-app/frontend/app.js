@@ -56,16 +56,16 @@ function addTool(m, result) {
   d.innerHTML = title + " <span class='" + (good ? "ok" : "no") + "'>" + (good ? "\u2713" : "\u26A0") + "</span> " +
     "<small style='color:var(--muted)'>" + m.ms + " ms</small><br>" + esc(result.message || "Done.");
 }
-const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const esc = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
 function chip(t, cls) { return "<span class='badge " + (cls || "") + "'>" + t + "</span>"; }
 function renderState(s) {
   const d = s.draft, e = $("entry");
   if (!d) { e.innerHTML = "<div class='row'><span>Waiting for a sale…</span></div>"; $("chips").innerHTML = ""; return; }
   e.innerHTML =
-    "<div class='row'><span>Lot</span><b>" + d.lot + " &middot; " + d.crop + "</b></div>" +
-    "<div class='row'><span>Farmer</span><b>" + d.farmer + "</b></div>" +
-    "<div class='row'><span>Buyer</span><b>" + d.buyer + "</b></div>" +
+    "<div class='row'><span>Lot</span><b>" + esc(d.lot) + " &middot; " + esc(d.crop) + "</b></div>" +
+    "<div class='row'><span>Farmer</span><b>" + esc(d.farmer) + "</b></div>" +
+    "<div class='row'><span>Buyer</span><b>" + esc(d.buyer) + "</b></div>" +
     "<div class='row'><span>Rate</span><b>" + inr(d.rate) + " / qtl</b></div>" +
     "<div class='row'><span>Quantity</span><b>" + d.qty + " qtl</b></div>" +
     "<div class='row'><span>Amount</span><b>" + inr(d.amount) + "</b></div>";

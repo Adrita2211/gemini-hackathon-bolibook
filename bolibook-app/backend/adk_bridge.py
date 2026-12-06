@@ -8,7 +8,6 @@ import asyncio
 import json
 import os
 import time
-from typing import Optional
 
 if not os.getenv("GEMINI_API_KEY", "").strip():     # ADK reads these to choose Vertex AI
     os.environ.setdefault("GOOGLE_GENAI_USE_VERTEXAI", "true")
@@ -38,19 +37,19 @@ def make_tools(bridge):
         return await call("lookup_lot", lot_number=lot_number)
 
     async def check_rules(lot_number: int, buyer: str, rate_per_quintal: float, quantity_quintal: float,
-                          rate_reconfirmed: Optional[bool] = None, qty_reconfirmed: Optional[bool] = None) -> dict:
+                          rate_reconfirmed: bool | None = None, qty_reconfirmed: bool | None = None) -> dict:
         """Validate a spoken sale: duplicate lot, missing fields, quantity, MSP, unusual rate.
-        rate_per_quintal is in rupees. rate_reconfirmed is true only after the clerk confirmed an unusual rate; qty_reconfirmed only after the clerk
-        said an unusual quantity again."""
+        rate_per_quintal is in rupees. rate_reconfirmed is true only after the clerk confirmed an unusual rate;
+        qty_reconfirmed only after the clerk said an unusual quantity again."""
         return await call("check_rules", lot_number=lot_number, buyer=buyer, rate_per_quintal=rate_per_quintal,
                           quantity_quintal=quantity_quintal, rate_reconfirmed=rate_reconfirmed,
                           qty_reconfirmed=qty_reconfirmed)
 
-    async def check_buyer_credit(buyer: Optional[str] = None, sale_amount: Optional[float] = None) -> dict:
+    async def check_buyer_credit(buyer: str | None = None, sale_amount: float | None = None) -> dict:
         """Check the buyer's credit limit, outstanding and overdue days for the current sale entry."""
         return await call("check_buyer_credit", buyer=buyer, sale_amount=sale_amount)
 
-    async def request_approval(lot_number: Optional[int] = None, reason: Optional[str] = None) -> dict:
+    async def request_approval(lot_number: int | None = None, reason: str | None = None) -> dict:
         """Ask the owner to approve an exception such as over-limit credit. Waits for the answer."""
         return await call("request_approval", lot_number=lot_number, reason=reason)
 
@@ -58,19 +57,19 @@ def make_tools(bridge):
         """Book the sale slip. Only after the clerk confirmed the read-back."""
         return await call("book_sale", lot_number=lot_number, confirmed_by_clerk=confirmed_by_clerk)
 
-    async def update_ledger(slip_id: Optional[str] = None) -> dict:
+    async def update_ledger(slip_id: str | None = None) -> dict:
         """Post the booked sale to the buyer and farmer ledger."""
         return await call("update_ledger", slip_id=slip_id)
 
-    async def notify_farmer(slip_id: Optional[str] = None) -> dict:
+    async def notify_farmer(slip_id: str | None = None) -> dict:
         """Send the farmer a confirmation of price, quantity and amount."""
         return await call("notify_farmer", slip_id=slip_id)
 
-    async def undo_entry(lot_number: Optional[int] = None) -> dict:
+    async def undo_entry(lot_number: int | None = None) -> dict:
         """Undo the current entry, or reverse a booked sale for a lot."""
         return await call("undo_entry", lot_number=lot_number)
 
-    async def get_overdue_buyers(min_days: Optional[int] = None) -> dict:
+    async def get_overdue_buyers(min_days: int | None = None) -> dict:
         """Question: which buyers are overdue by more than N days."""
         return await call("get_overdue_buyers", min_days=min_days)
 
@@ -82,7 +81,7 @@ def make_tools(bridge):
         """Question: today's lots, sales and commission."""
         return await call("get_todays_summary")
 
-    async def get_recent_sales(limit: Optional[int] = None) -> dict:
+    async def get_recent_sales(limit: int | None = None) -> dict:
         """Question: the most recent sales booked."""
         return await call("get_recent_sales", limit=limit)
 

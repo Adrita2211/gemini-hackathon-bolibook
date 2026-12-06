@@ -7,9 +7,9 @@ import time
 from google import genai
 from google.genai import types
 
-from .queries import OWNER_ONLY, QUERIES, run_query
-from .explain import explain
 from . import settings_source
+from .explain import explain
+from .queries import OWNER_ONLY, QUERIES, run_query
 from .store import store
 from .tools import new_state, run_tool
 
@@ -69,7 +69,9 @@ the user used (for example "गर्ग ट्रेडर्स" or "ਗਰਗ
 the user's language.
 """
 
-_S = lambda t, **kw: {"type": t, **kw}  # tiny schema helper
+def _S(kind, **extra):
+    """Schema fragment for a tool parameter."""
+    return {"type": kind, **extra}
 
 DECLARATIONS = [
     {"name": "lookup_lot", "description": "Look up an auction lot: farmer, crop, declared quantity, status.",

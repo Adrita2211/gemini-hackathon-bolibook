@@ -19,9 +19,8 @@ def test_websocket_needs_sign_in(monkeypatch):
     import pytest
     from starlette.websockets import WebSocketDisconnect
     monkeypatch.setenv("APP_PASSCODE", "test-pass-123")
-    with pytest.raises(WebSocketDisconnect):
-        with TestClient(app).websocket_connect("/ws") as ws:
-            ws.receive_text()
+    with pytest.raises(WebSocketDisconnect), TestClient(app).websocket_connect("/ws") as ws:
+        ws.receive_text()
 
 
 def test_deployed_without_passcode_is_locked(monkeypatch):

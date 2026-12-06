@@ -20,7 +20,7 @@ def new_state():
 
 def inr(n):
     """Indian digit grouping, e.g. 168000 -> 1,68,000"""
-    n = int(round(n))
+    n = round(n)
     s = str(abs(n))
     if len(s) > 3:
         head, tail = s[:-3], s[-3:]
@@ -177,7 +177,8 @@ async def request_approval(state, lot_number=None, reason=None, emit=None, **_):
     status = rec["status"]
     state["approval"] = status
     if status == "pending":
-        return {"decision": "timeout", "message": "The arhtiya has not answered yet. Tell the clerk the sale is on hold."}
+        return {"decision": "timeout",
+                "message": "The arhtiya has not answered yet. Tell the clerk the sale is on hold."}
     return {"decision": status, "advance_pct": seed.RULES["advance_pct"] if status == "approved_advance" else 0}
 
 
@@ -213,7 +214,8 @@ def book_sale(state, lot_number=None, confirmed_by_clerk=False, **_):
     if state.get("credit") is None:
         return {"booked": False, "error": "Credit check has not been run"}
     if not _approval_ok(state):
-        return {"booked": False, "error": f"Needs arhtiya approval (status: {state.get('approval') or 'not requested'})"}
+        status = state.get("approval") or "not requested"
+        return {"booked": False, "error": f"Needs arhtiya approval (status: {status})"}
     if not confirmed_by_clerk:
         return {"booked": False, "error": "Clerk has not confirmed the read-back. Read it back and ask first"}
     lot = store.lots[d["lot"]]

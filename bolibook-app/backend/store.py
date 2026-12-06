@@ -1,5 +1,6 @@
 """In-memory store. Same interface can later be backed by Firestore."""
 import asyncio
+import contextlib
 import copy
 import itertools
 import time
@@ -37,7 +38,7 @@ class Store:
         self.lots = copy.deepcopy(seed.LOTS)
         self.buyers = copy.deepcopy(seed.BUYERS)
         self.farmers = copy.deepcopy(seed.FARMERS)
-        self.farmer_payable = {name: 0 for name in seed.FARMERS}
+        self.farmer_payable = dict.fromkeys(seed.FARMERS, 0)
         self.slips = {}
         self.approvals = {}
         self.messages = []
@@ -92,10 +93,8 @@ class Store:
 
     async def wait_approval(self, aid, timeout):
         ev = self._events[aid]
-        try:
+        with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(ev.wait(), timeout)
-        except asyncio.TimeoutError:
-            pass
         return self.approvals.get(aid, {"id": aid, "status": "cleared"})
 
     # ---- summary for the owner view ----

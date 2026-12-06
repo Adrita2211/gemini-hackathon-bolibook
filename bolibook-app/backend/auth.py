@@ -88,7 +88,10 @@ def mode():
 
 def role_for(email):
     email = (email or "").strip().lower()
-    listed = lambda name: [e.strip().lower() for e in _env(name).split(",") if e.strip()]
+
+    def listed(name):
+        return [e.strip().lower() for e in _env(name).split(",") if e.strip()]
+
     if email and email in listed("OWNER_EMAILS"):
         return "owner"
     if email and email in listed("CLERK_EMAILS"):
